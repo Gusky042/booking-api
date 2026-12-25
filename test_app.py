@@ -81,3 +81,10 @@ def test_delete_one_of_two_keeps_the_other(client):
     assert r.status_code == 200
     r = client.get("/bookings")
     assert r.get_json() == [ada]
+
+def test_list_instead_of_one_booking_is_refused(client):
+    r = client.post("/bookings", json=[GOOD, GOOD])
+
+    assert r.status_code == 400
+    r = client.get("/bookings")
+    assert r.get_json() == []          # nothing was saved

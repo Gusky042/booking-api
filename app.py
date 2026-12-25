@@ -26,7 +26,9 @@ def get_bookings():
 
 @app.route("/bookings", methods=["POST"])
 def post_booking():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) 
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send one booking as a JSON object."}), 400
     name = data.get("name", "")
     service = data.get("service", "")
     date = data.get("date", "")
