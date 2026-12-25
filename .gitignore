@@ -1,3 +1,5 @@
 bookings.db
 __pycache__/
 .pytest_cache/
+
+check.py
