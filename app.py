@@ -5,13 +5,13 @@ from flask import Flask, jsonify, request
 from bookings import validate_booking
 from bookings_db import create_table, add_booking, list_bookings, cancel_booking
 
-DB_FILE = "bookings.db"
+# DB_FILE = "bookings.db"
 
 app = Flask(__name__)
-
+app.config["DB_FILE"] = "bookings.db"
 
 def get_conn():
-    conn = sqlite3.connect(DB_FILE)
+    conn = sqlite3.connect(app.config["DB_FILE"])
     create_table(conn)
     return conn
 

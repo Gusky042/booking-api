@@ -1,0 +1,83 @@
+import pytest
+
+from app import app
+
+GOOD = {"name": "Emeka", "service": "Nails", "date": "2026-12-27", "time": "11:00"}
+
+
+@pytest.fixture
+def client(tmp_path):
+    app.config["DB_FILE"] = str(tmp_path / "test.db")
+    return app.test_client()
+
+
+def test_list_starts_empty(client):
+    r = client.get("/bookings")
+    assert r.status_code == 200
+    assert r.get_json() == []
+
+
+def test_add_good_booking(client):
+    r = client.post("/bookings", json=GOOD)
+    assert r.status_code == 201
+    assert r.get_json() == GOOD
+
+    r = client.get("/bookings")
+    assert r.get_json() == [GOOD]
+
+
+def test_same_slot_twice(client):
+    
+    r1 = client.post("/bookings", json=GOOD)
+    r2 = client.post("/bookings", json=GOOD)
+
+    assert r1.status_code == 201
+    assert r2.status_code == 409
+
+    r = client.get("/bookings")
+    assert len(r.get_json()) == 1
+
+
+def test_bad_booking(client):
+    bad = {"name": " ", "service": "Nails", "date": "Next Tuesday", "time": "11:00"}
+
+    r = client.post("/bookings", json=bad)
+
+    assert r.status_code == 400
+    assert "Name cannot be empty." in r.get_json()["errors"]
+    assert "Date must look like 2026-12-20." in r.get_json()["errors"]
+
+
+def test_delete_booking(client):
+    client.post("/bookings", json=GOOD) 
+
+    r = client.delete("/bookings/2026-12-27/11:00")
+
+    assert r.status_code == 200
+    r = client.get("/bookings")
+    assert r.get_json() == []
+
+
+
+def test_delete_missing_booking(client):
+    
+    r = client.delete("/bookings/2026-12-30/14:00")
+
+    assert r.status_code == 404
+    assert r.get_json() == {"error": "No booking found at that date and time"}
+
+
+
+
+def test_delete_one_of_two_keeps_the_other(client):
+    ago = {"name": "Ago", "service": "Nails", "date": "2026-12-29", "time": "11:00"}
+    ada = {"name": "Ada", "service": "Nails", "date": "2026-12-30", "time": "12:00"}
+
+    client.post("/bookings", json=ago)                # arrange: two bookings
+    client.post("/bookings", json=ada)
+
+    r = client.delete("/bookings/2026-12-29/11:00")   # act: delete only Ago's
+
+    assert r.status_code == 200
+    r = client.get("/bookings")
+    assert r.get_json() == [ada]
