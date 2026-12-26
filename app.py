@@ -1,6 +1,9 @@
 import sqlite3
 import os
 from flask import Flask, jsonify, request
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from bookings import validate_booking
 from bookings_db import create_table, add_booking, list_bookings, cancel_booking, update_booking
@@ -8,7 +11,14 @@ from bookings_db import create_table, add_booking, list_bookings, cancel_booking
 # DB_FILE = "bookings.db"
 
 app = Flask(__name__)
+app.config["ADMIN_KEY"] = os.environ.get("ADMIN_KEY")
 app.config["DB_FILE"] = "bookings.db"
+
+def is_admin():
+    expected = app.config["ADMIN_KEY"]
+    given = request.headers.get("X-Admin-Key")
+    return expected is not None and given == expected
+
 
 def get_conn():
     conn = sqlite3.connect(app.config["DB_FILE"])
@@ -51,6 +61,8 @@ def post_booking():
 
 @app.route("/bookings/<date>/<time>", methods=["DELETE"])
 def delete_booking(date, time):
+    if not is_admin():
+        return jsonify({"error": "Admin key required."}), 401
     conn = get_conn()
     deleted = cancel_booking(conn, date, time)
     conn.close()
@@ -63,6 +75,8 @@ def delete_booking(date, time):
 
 @app.route("/bookings/<date>/<time>", methods=["PUT"])
 def put_booking(date, time):
+    if not is_admin():
+        return jsonify({"error": "Admin key required."}), 401
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Send one booking as a JSON object."}), 400

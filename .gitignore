@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 
 check.py
+.env
+try_admin.py
