@@ -88,3 +88,57 @@ def test_list_instead_of_one_booking_is_refused(client):
     assert r.status_code == 400
     r = client.get("/bookings")
     assert r.get_json() == []          # nothing was saved
+
+
+def test_update_booking(client):
+    client.post("/bookings", json=GOOD)
+
+    changes = {"name": "Emeka", "service": "Pedicure"}
+    r = client.put("/bookings/2026-12-27/11:00", json=changes)
+
+    assert r.status_code == 200
+    r = client.get("/bookings")
+    assert r.get_json()[0]["service"] == "Pedicure"
+
+
+def test_update_missing_booking(client):
+
+    changes = {"name": "Agozie", "service": "Gel"}
+    r = client.put("/bookings/2026-12-30/09:00", json=changes)
+
+    assert r.status_code == 404
+    assert r.get_json() == {"error": "No booking found at that date and time"}
+    
+    r = client.get("/bookings")
+    assert r.get_json() == []
+   
+def test_update_with_bad_data(client):
+    client.post("/bookings", json=GOOD)
+
+    changes = {"name": " ", "service": "Pedicure"}
+    r = client.put("/bookings/2026-12-27/11:00", json=changes)
+
+    assert r.status_code == 400
+    r = client.get("/bookings")
+    assert r.get_json()[0]["service"] == "Nails"
+
+def test_update_keeps_other_bookings(client):
+    ada = {"name": "Ada", "service": "Acrylic", "date": "2026-12-29", "time": "12:00"}
+    emma = {"name": "Emma", "service": "Nail polish", "date": "2026-12-30", "time": "16:00"}
+
+    r = client.post("/bookings", json=ada)
+    assert r.status_code == 201    
+
+
+    r = client.post("/bookings", json=emma)
+    assert r.status_code == 201   
+
+    change_ada = {"name": "Ada", "service": "Gel"}
+    r = client.put("/bookings/2026-12-29/12:00", json=change_ada)
+
+    assert r.status_code == 200
+
+    r = client.get("/bookings")
+
+    assert r.get_json()[0]["service"] == "Gel"
+    assert r.get_json()[1]["service"] == "Nail polish"

@@ -3,7 +3,7 @@ import sqlite3
 from flask import Flask, jsonify, request
 
 from bookings import validate_booking
-from bookings_db import create_table, add_booking, list_bookings, cancel_booking
+from bookings_db import create_table, add_booking, list_bookings, cancel_booking, update_booking
 
 # DB_FILE = "bookings.db"
 
@@ -59,6 +59,30 @@ def delete_booking(date, time):
         return jsonify({"message": "Deleted successfully"}), 200
     
     return jsonify({"error": "No booking found at that date and time"}), 404
+
+
+@app.route("/bookings/<date>/<time>", methods=["PUT"])
+def put_booking(date, time):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send one booking as a JSON object."}), 400
+
+    name = data.get("name", "")
+    service = data.get("service", "")
+
+    problems = validate_booking(name, service, date, time)
+    if problems:
+        return jsonify({"errors": problems}), 400
+
+    conn = get_conn()
+    updated = update_booking(conn, date, time, name, service)
+    conn.close()
+
+    if not updated:
+        return jsonify({"error": "No booking found at that date and time"}), 404
+
+    booking = {"name": name, "service": service, "date": date, "time": time}
+    return jsonify(booking), 200
 
 
 if __name__ == "__main__":

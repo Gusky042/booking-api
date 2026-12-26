@@ -40,3 +40,11 @@ def list_bookings(conn):
     for r in cur.fetchall():
         result.append({"name": r[0], "service": r[1], "date":r[2], "time" : r[3]})
     return result
+
+def update_booking(conn, date, time, name, service):
+    cur = conn.execute(
+        "UPDATE bookings SET name = ?, service = ? WHERE date = ? AND time = ?",
+        (name, service, date, time),
+    )
+    conn.commit()
+    return cur.rowcount > 0
