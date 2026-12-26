@@ -9,8 +9,8 @@ built with Flask and SQLite. It grew out of my Booking Manager project. Clients 
 |---|---|---|---|---|
 | GET | `/bookings` | all bookings, sorted by date and time. | 200 | none |
 | POST | `/bookings` | it validates a new booking and saves it. | 201 | 400: if the body isn't one booking, or the details are invalid, 409: if the slot is taken |
-| DELETE | `/bookings/<date>/<time>` | it removes existing booking from the database | 200 | 404: if there's no booking at that slot |
-| PUT | `/bookings/<date>/<time>` | it updates existing booking, only its name and service | 200 | 400: If the details are not valid and when the body isn't one booking, 404: when no booking is found at that date and time |
+| DELETE | `/bookings/<date>/<time>` | removes an existing booking (needs the admin key) | 200 | 401: no key or a wrong key, 404: no booking at that slot |
+| PUT | `/bookings/<date>/<time>` | it updates existing booking, only its name and service (needs the admin key) | 200 | 400: If the details are not valid and when the body isn't one booking, 404: when no booking is found at that date and time |
 
 ## Example
 ```python
@@ -26,12 +26,30 @@ print(r.status_code, r.json())
 ```text
 201 {'date': '2026-12-28', 'name': 'Dera', 'service': 'Polish', 'time': '14:00'}
 ```
+To cancel a booking, send the admin key in the `X-Admin-Key` header:
+
+```python
+KEY = {"X-Admin-Key": "choose-your-own-secret"}
+r = requests.delete(f"{URL}/2026-12-28/14:00", headers=KEY)
+print(r.status_code, r.json())
+```
+
+```text
+200 {'message': 'Deleted successfully'}
+```
 
 ## How to Run It
 
+Before starting the server, set the admin key. DELETE and PUT need it.
+Choose your own secret value; this one is only a placeholder:
+```bash
+$env:ADMIN_KEY = "choose-your-own-secret"
+python app.py
+```
+If no key is set, DELETE and PUT refuse every request (they fail closed).
+
 Install Flask and pytest for the tests, then start the server.
 It runs on "http://127.0.0.1:5000".
-
 ```bash
 python -m pip install flask pytest
 python app.py
@@ -40,7 +58,8 @@ python app.py
 ## How to Run the Tests
 
 To run the test, type `python -m pytest -v` in the terminal
-you should see '12 passed'
+you should see '16 passed'
+
 
 The test client calls the app's routes directly inside Python, so there's no network and no server to start.
 
@@ -53,6 +72,10 @@ The test client calls the app's routes directly inside Python, so there's no net
 - **A fresh database for every test:** tmp_path and app.config creates new folder for each new test and creates new database for each too
 - **Never crash on bad input:** a test sent a list instead of one booking, the app crashed with 500, so I added an isinstance check, and now it answers 400.
 - **Updating name and service:** PUT changes only the name and the service. The slot is the identity, so moving a booking means cancel plus a new booking.
+- **Admin key in a header:** the key is sent in the X-Admin-Key header, not in the URL, because URLs get saved in server logs and browser history.
+- **Key from an environment variable:** the server reads ADMIN_KEY from the environment, so the real key is never written in the code or pushed to GitHub.
+- **Fails closed:** if no key is set on the server, DELETE and PUT refuse everyone, instead of letting everyone in.
+
 
 ## What I Would Add Next
 - a GET /bookings/<date>/<time> for a single booking
