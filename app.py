@@ -1,5 +1,5 @@
 import sqlite3
-
+import os
 from flask import Flask, jsonify, request
 
 from bookings import validate_booking
@@ -86,4 +86,5 @@ def put_booking(date, time):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug = os.environ.get("FLASK_DEBUG") == "1"
+    app.run(debug=debug)
