@@ -12,7 +12,7 @@ from bookings_db import create_table, add_booking, list_bookings, cancel_booking
 
 app = Flask(__name__)
 app.config["ADMIN_KEY"] = os.environ.get("ADMIN_KEY")
-app.config["DB_FILE"] = "bookings.db"
+app.config["DB_FILE"] = os.environ.get("DB_FILE", "bookings.db")
 
 def is_admin():
     expected = app.config["ADMIN_KEY"]
