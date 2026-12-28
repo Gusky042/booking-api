@@ -5,3 +5,6 @@ __pycache__/
 check.py
 .env
 try_admin.py
+server.log
+booking.json
+.venv/
