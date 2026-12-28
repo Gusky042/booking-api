@@ -64,13 +64,17 @@ If no key is set, DELETE and PUT refuse every request (they fail closed).
 ```bash
 python app.py
 ```
+
+
 ## How to Run the Tests
 
 To run the test, type `python -m pytest -v` in the terminal
 you should see '16 passed'
 
-
 The test client calls the app's routes directly inside Python, so there's no network and no server to start.
+
+The tests also run automatically on GitHub Actions every time code is pushed.
+The badge at the top of this README shows the latest result.
 
 ## Design Decisions
 
