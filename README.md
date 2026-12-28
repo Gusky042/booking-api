@@ -3,7 +3,7 @@
 
 
 This is a small REST API for salon bookings,
-built with Flask and SQLite. It grew out of my Booking Manager project. Clients send HTTP requests to the server, and the server saves the bookings in the database.
+built with Flask and SQLite. It grew out of my Booking Manager project. Clients send HTTP requests to the server, and the server saves the bookings in the database. It runs in Docker, and its tests run automatically on GitHub Actions.
 
 ## Endpoints
 
@@ -40,23 +40,22 @@ print(r.status_code, r.json())
 200 {'message': 'Deleted successfully'}
 ```
 
-## Requirements
-the program's libraries are listed in requirements.txt, and installed with `pip install -r requirements.txt`
 
 ## How to Run It
-
-1. Install Flask (and pytest, for the tests):
+1. Install the libraries (including pytest, for the tests):
 
 ```bash
-python -m pip install flask pytest
+python -m pip install -r requirements.txt
 ```
-
 2. Set the admin key. DELETE and PUT need it. Choose your own secret value; this one is only a placeholder:
-
+On Windows (PowerShell):
 ```bash
 $env:ADMIN_KEY = "choose-your-own-secret"
 ```
-
+For Linux/MacOS:
+```bash
+export ADMIN_KEY="choose-your-own-secret"
+```
 If no key is set, DELETE and PUT refuse every request (they fail closed).
 
 3. Start the server. It runs on http://127.0.0.1:5000.
@@ -68,13 +67,54 @@ python app.py
 
 ## How to Run the Tests
 
-To run the test, type `python -m pytest -v` in the terminal
+To run the tests, type `python -m pytest -v` in the terminal
 you should see '16 passed'
 
 The test client calls the app's routes directly inside Python, so there's no network and no server to start.
 
 The tests also run automatically on GitHub Actions every time code is pushed.
 The badge at the top of this README shows the latest result.
+
+## Run with Docker
+
+ With Docker, you don't need to install Python or the libraries yourself;
+everything is inside the image.
+
+1. First, build the image.
+
+```bash
+docker build -t booking-api .
+```
+
+2. Create a volume so bookings survive when the container is replaced.
+
+```bash
+docker volume create salon-data
+```
+
+3. This runs the API in the background, with your own admin key,
+on port 5000 of your computer only.
+
+```bash
+docker run -d --name salon \
+  -p 127.0.0.1:5000:5000 \
+  -e ADMIN_KEY=your-own-secret \
+  -v salon-data:/app/data \
+  booking-api
+```
+
+4. This gets the bookings or an empty list if no booking is saved
+
+```bash
+curl http://127.0.0.1:5000/bookings
+```
+
+5. See the running logs, stop the container.
+
+```bash
+docker logs salon
+docker stop salon
+```
 
 ## Design Decisions
 
@@ -88,11 +128,19 @@ The badge at the top of this README shows the latest result.
 - **Admin key in a header:** the key is sent in the X-Admin-Key header, not in the URL, because URLs get saved in server logs and browser history.
 - **Key from an environment variable:** the server reads ADMIN_KEY from the environment, so the real key is never written in the code or pushed to GitHub.
 - **Fails closed:** if no key is set on the server, DELETE and PUT refuse everyone, instead of letting everyone in.
+- **Data in a volume:** Due to the continous replacement of container, data are stored in a volume; a storage outside the container connected to a folder inside it.
+- **CI on every push:** Anytime anyone pushes the code, the machine automatically builds and tests it.
+- **.dockerignore:** This file works like .gitignore. it protects the data and secrets from the image.
+- **The host is a setting:** 127.0.0.1 on a laptop (safe), and 0.0.0.0 only in the container.
+- **Secrets with -e, never in the Dockerfile:** Anything in the Dockerfile is baked into the image, where anyone can read it.
 
+## Project Status
+Working: all four routes, 16 tests running on every push, and it runs in Docker with its data in a volume. It runs locally and is not deployed yet.
 
 ## What I Would Add Next
 - a GET /bookings/<date>/<time> for a single booking
-- running the API in Docker
+- deploying it to a cloud server
+- using PostgreSQL instead of SQLite
 
 ## Technologies Used
 
@@ -101,6 +149,10 @@ The badge at the top of this README shows the latest result.
 - Pytest
 - Flask
 - sqlite3
+- Linux
+- Docker
+- GitHub Actions (CI)
+
 
 ## Author
 
