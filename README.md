@@ -1,4 +1,6 @@
 # Salon Booking API
+![Tests](https://github.com/Gusky042/booking-api/actions/workflows/tests.yml/badge.svg)
+
 
 This is a small REST API for salon bookings,
 built with Flask and SQLite. It grew out of my Booking Manager project. Clients send HTTP requests to the server, and the server saves the bookings in the database.
@@ -38,7 +40,8 @@ print(r.status_code, r.json())
 200 {'message': 'Deleted successfully'}
 ```
 
-## How to Run It
+## Requirements
+the program's libraries are listed in requirements.txt, and installed with `pip install -r requirements.txt`
 
 ## How to Run It
 
