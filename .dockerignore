@@ -1,0 +1,10 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+bookings.db
+.env
+server.log
+check.py
+try_admin.py
+booking.json
